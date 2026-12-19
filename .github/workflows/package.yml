@@ -24,7 +24,8 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: pip install poetry
       - run: poetry install --only main
-      - run: poetry run pip install "pyinstaller>=6.11,<7"
+      - name: Install PyInstaller
+        run: python -m pip --python (poetry env info --executable) install "pyinstaller>=6.11,<7"
       - run: npm --prefix frontend ci
       - run: npm --prefix frontend run build
       - run: poetry run pyinstaller --noconfirm packaging/musivault.spec
@@ -34,8 +35,9 @@ jobs:
           if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") {
             throw "Tag $env:GITHUB_REF_NAME does not match version $version."
           }
-          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          if (-not (Test-Path $compiler)) { choco install innosetup --yes --no-progress }
+          $pattern = "${env:ProgramFiles(x86)}\Inno Setup *\ISCC.exe", "$env:ProgramFiles\Inno Setup *\ISCC.exe"
+          if (-not (Test-Path $pattern)) { choco install innosetup --yes --no-progress }
+          $compiler = (Get-Item $pattern | Select-Object -Last 1).FullName
           & $compiler "/DAppVersion=$version" packaging\installer.iss
           if ($LASTEXITCODE) { throw 'Installer build failed.' }
           "SETUP=dist\MusiVault-Setup-$version.exe" >> $env:GITHUB_ENV
