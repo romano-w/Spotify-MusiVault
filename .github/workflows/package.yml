@@ -1,0 +1,52 @@
+name: Package for Windows
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+jobs:
+  installer:
+    runs-on: windows-latest
+    permissions:
+      contents: write # Only used to publish a release from a version tag.
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: pip install poetry
+      - run: poetry install --only main
+      - run: poetry run pip install "pyinstaller>=6.11,<7"
+      - run: npm --prefix frontend ci
+      - run: npm --prefix frontend run build
+      - run: poetry run pyinstaller --noconfirm packaging/musivault.spec
+      - name: Build installer
+        run: |
+          $version = poetry version --short
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") {
+            throw "Tag $env:GITHUB_REF_NAME does not match version $version."
+          }
+          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $compiler)) { choco install innosetup --yes --no-progress }
+          & $compiler "/DAppVersion=$version" packaging\installer.iss
+          if ($LASTEXITCODE) { throw 'Installer build failed.' }
+          "SETUP=dist\MusiVault-Setup-$version.exe" >> $env:GITHUB_ENV
+      - name: Install, use, and uninstall it
+        run: ./packaging/smoke_test.ps1 -Setup $env:SETUP
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MusiVault-Setup
+          path: ${{ env.SETUP }}
+      - name: Publish release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME $env:SETUP --title "MusiVault $env:GITHUB_REF_NAME" --generate-notes

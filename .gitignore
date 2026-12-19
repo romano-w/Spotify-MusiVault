@@ -6,8 +6,16 @@ instance/*
 !instance/.gitignore
 .webassets-cache
 .env
+# Personal library data stays local; back it up with `musivault backup` instead.
 spotify_data.db
+*.db-journal
+*.db-wal
+*.db-shm
 exports/
+backups/
+.musivault/
+.uv-cache/
+.uv-python/
 .vscode/
 .idea/
 
@@ -45,6 +53,7 @@ MANIFEST
 #  before PyInstaller builds the exe, so as to inject date/other infos into it.
 *.manifest
 *.spec
+!packaging/musivault.spec
 
 # Installer logs
 pip-log.txt
@@ -136,6 +145,11 @@ celerybeat.pid
 
 # Environments
 .venv
+.venv312/
+*.db.operation.lock
+*.db.pre-migration-*.bak
+frontend/test-results/
+frontend/playwright-report/
 env/
 venv/
 ENV/

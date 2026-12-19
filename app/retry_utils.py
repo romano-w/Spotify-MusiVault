@@ -3,7 +3,8 @@ Simple retry/backoff utilities for Spotify API calls.
 """
 
 import time
-from typing import Callable, Any
+from collections.abc import Callable
+from typing import Any
 
 try:
     # Prefer Spotipy exception for HTTP status access
@@ -31,7 +32,9 @@ def _sleep_with_jitter(delay: float) -> None:
     time.sleep(delay)
 
 
-def retry_request(func: Callable[..., Any], *, config: RetryConfig = RetryConfig()) -> Callable[..., Any]:
+def retry_request(
+    func: Callable[..., Any], *, config: RetryConfig = RetryConfig()
+) -> Callable[..., Any]:
     """
     Decorator-like wrapper for functions that make HTTP requests via Spotipy/requests.
     Expects functions to raise requests.HTTPError or return objects with 'status'/'headers' on error.
@@ -45,18 +48,18 @@ def retry_request(func: Callable[..., Any], *, config: RetryConfig = RetryConfig
                 return func(*args, **kwargs)
             except SpotifyException as e:  # Spotipy errors
                 # SpotipyException exposes http_status and headers
-                status = getattr(e, 'http_status', None)
-                headers = getattr(e, 'headers', {}) or {}
+                status = getattr(e, "http_status", None)
+                headers = getattr(e, "headers", {}) or {}
                 if status in config.retry_on and attempt < config.retries:
                     # Respect Retry-After if present
-                    ra = headers.get('Retry-After') or headers.get('retry-after')
+                    ra = headers.get("Retry-After") or headers.get("retry-after")
                     retry_after = 0
                     try:
                         retry_after = float(ra) if ra is not None else 0
                     except Exception:
                         retry_after = 0
                     wait = max(delay, retry_after)
-                    _sleep_with_jitter(min(wait, config.max_delay))
+                    _sleep_with_jitter(wait)
                     delay = min(delay * 2, config.max_delay)
                     attempt += 1
                     continue
