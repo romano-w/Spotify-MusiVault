@@ -1,320 +1,186 @@
-<h1 align="center">Spotify MusiVault🎵🎶🎛️🎼💾💽🗄️🗃️</h1>
+# Spotify MusiVault
 
-<p align="center"><i>✨ Coded with help from GPT4 ✨</i></p>
+A personal Windows music archive with a React dashboard, Flask API, and SQLite storage. Connect Spotify, browse your collected library offline, view top tracks and artists, compare snapshots, and recreate selected playlists.
 
-> [!CAUTION]
-> This project includes AI-generated code. Review all outputs carefully to ensure accuracy.
+## Install on Windows (no coding)
 
-This project is a Spotify Data Sync and Backup Tool that allows users to authenticate and sync their Spotify music data, including liked songs, playlists, and metadata, using a Flask backend with Spotipy. Data is stored locally in an SQLite database and backed up to Google Drive for security. The tool features a React-based user interface for easy interaction and is containerized with Docker for straightforward deployment and maintenance. Hosted on GitHub, it offers a robust solution for users to manage and safeguard their Spotify data.
+Each person needs a Client ID from a Spotify Developer app. The app's owner can share theirs with up to five friends.
 
-> [!NOTE]
-> *Based on my prior attempt at this project: [Spotify Backup](https://github.com/romano-w/spotify_backup)*
+**If you are sharing it with a friend:**
 
----
-## GPT4 Generated Project Guideline
+1. In the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard), open your app, then **User Management**. Add your friend's name and the exact email on their Spotify account.
+2. Check that the app's Redirect URIs include `http://127.0.0.1:8888/callback`.
+3. Send your friend the installer and your **Client ID** privately. Never send the Client Secret; they do not need it.
 
-Based on selected tools and preferences, here's a refined guideline for your Spotify data retrieval and storage project:
+**If you are installing it:**
 
-### Required Tools
+1. Run `MusiVault-Setup-<version>.exe`. It is not code-signed, so Windows may warn you. If you trust the person who sent it, choose **More info**, then **Run anyway**.
+2. Keep **Back up my library every day** ticked if you want daily backups. No administrator rights are needed.
+3. In MusiVault, open **Settings**, paste the Client ID, choose **Save Client ID**, then **Connect Spotify**.
+4. Choose **Sync now**. A large library can take an hour or more.
 
-1. **Backend**: Flask (Python)
-2. **API Communication**: Spotipy (fallback: Requests)
-3. **Frontend**: React (JavaScript)
-4. **Authentication**: OAuth
-5. **Local Database**: SQLite
-6. **Cloud Backup**: Google Drive
-7. **Containerization**: Docker
-8. **Version Control**: GitHub
-9. **Package Manager**: Poetry
+Closing the minimized MusiVault window stops the app. Your library and backups live in `%LOCALAPPDATA%\MusiVault`, separate from the program, and stay there if you uninstall. For optional settings such as cloud copies, add a line to the `.env` file in that folder and restart MusiVault. Spotify asks you to reconnect every six months.
 
-### Project Structure
+If something looks wrong, run `%LOCALAPPDATA%\Programs\MusiVault\MusiVault.exe check` in a terminal. A 403 error after signing in usually means your Spotify email is not in the owner's User Management list.
 
-1. **Flask Backend**:
-   - Handles OAuth authentication with Spotify.
-   - Manages API requests to Spotify using Spotipy.
-   - Processes and stores retrieved data in SQLite.
+## Run from source
 
-2. **React Frontend**:
-   - User interface for initiating authentication and displaying sync status.
+Requirements: Python 3.12, Poetry, Node.js 20.19+ or 22+, Spotify Premium, and a Spotify Developer app with your account allowed to use it. The dashboard also works locally before you connect Spotify.
 
-3. **SQLite Database**:
-   - Local storage of user's Spotify data.
-
-4. **Google Drive Integration**:
-   - Cloud backup for the SQLite database.
-
-### Development Roadmap
-
-#### Phase 1: Setup and Initial Backend
-
-1. **Environment Setup**:
-   - Setup Python, Node.js, and necessary development tools.
-   - Initialize Flask app and React app in your GitHub repository.
-
-2. **Spotify Developer Registration**:
-   - Register your app with Spotify to obtain client ID and client secret.
-
-3. **Flask App for Authentication**:
-   - Implement OAuth flow in Flask to authenticate with Spotify.
-   - Test authentication flow to ensure it's working correctly.
-
-4. **Integrate Spotipy**:
-   - Use Spotipy to connect to Spotify API and test basic data retrieval (like fetching user profile).
-
-#### Phase 2: Data Retrieval and Local Storage
-
-5. **Expand Data Retrieval**:
-   - Retrieve liked songs, playlists, datetimes, and metadata using Spotipy.
-   - Spotify API endpoints to use from the [documentation](https://developer.spotify.com/documentation/web-api):
-   > - [ ] [Get Playlist](https://developer.spotify.com/documentation/web-api/reference/get-playlist) --> `/v1/playlists/{playlist_id}`
-   > - [ ] [Get Playlist Items](https://developer.spotify.com/documentation/web-api/reference/get-playlists-tracks) --> `/v1/playlists/{playlist_id}/tracks`
-   > - [x] [Get User's Playlists](https://developer.spotify.com/documentation/web-api/reference/get-list-users-playlists) --> `/v1/users/{user_id}/playlists`
-   > - [ ] [Get Playlist Cover Image](https://developer.spotify.com/documentation/web-api/reference/get-playlist-cover) --> `Get Playlist Cover Image`
-   > - [ ] [Get Track](https://developer.spotify.com/documentation/web-api/reference/get-track) --> `/v1/tracks/{id}`
-   > - [ ] [Get Several Tracks](https://developer.spotify.com/documentation/web-api/reference/get-several-tracks) --> `/v1/tracks`
-   > - [ ] [Get User's Saved Tracks](https://developer.spotify.com/documentation/web-api/reference/get-users-saved-tracks) --> `/v1/me/tracks`
-   > - [ ] [Get Several Tracks' Audio Features](https://developer.spotify.com/documentation/web-api/reference/get-several-audio-features) --> `/v1/audio-features`
-   > - [ ] [Get Track's Audio Features](https://developer.spotify.com/documentation/web-api/reference/get-audio-features) --> `/v1/audio-features/{id}`
-   > - [ ] [Get Track's Audio Analysis](https://developer.spotify.com/documentation/web-api/reference/get-audio-analysis) --> `/v1/audio-analysis/{id}`
-   > - [ ] [Get Current User's Profile](https://developer.spotify.com/documentation/web-api/reference/get-current-users-profile) --> `/v1/me`
-   > - [ ] [Get User's Top Items](https://developer.spotify.com/documentation/web-api/reference/get-users-top-artists-and-tracks) --> `/v1/me/top/{type}`
-   > - [ ] [Get Followed Artists](https://developer.spotify.com/documentation/web-api/reference/get-followed) --> `/v1/me/following`
-
-**Retrieved playlist structure:**
-
-```python
-collaborative: <class 'bool'>
-description: <class 'str'>
-external_urls: <class 'dict'>
-    spotify: <class 'str'>
-followers: <class 'dict'>
-    href: <class 'NoneType'>
-    total: <class 'int'>
-href: <class 'str'>
-id: <class 'str'>
-images: <class 'list'>
-name: <class 'str'>
-owner: <class 'dict'>
-    display_name: <class 'str'>
-    external_urls: <class 'dict'>
-    spotify: <class 'str'>
-    href: <class 'str'>
-    id: <class 'str'>
-    type: <class 'str'>
-    uri: <class 'str'>
-primary_color: <class 'NoneType'>
-public: <class 'bool'>
-snapshot_id: <class 'str'>
-tracks: <class 'dict'>
-    href: <class 'str'>
-    items: <class 'list'>
-    limit: <class 'int'>
-    next: <class 'str'>
-    offset: <class 'int'>
-    previous: <class 'NoneType'>
-    total: <class 'int'>
-type: <class 'str'>
-uri: <class 'str'>
-```
-
-**Retrieved playlist items structure:**
-
-```python
-added_at: <class 'str'>
-added_by: <class 'dict'>
-  external_urls: <class 'dict'>
-    spotify: <class 'str'>
-  href: <class 'str'>
-  id: <class 'str'>
-  type: <class 'str'>
-  uri: <class 'str'>
-is_local: <class 'bool'>
-primary_color: <class 'NoneType'>
-track: <class 'dict'>
-  preview_url: <class 'str'>
-  available_markets: <class 'list'>
-  explicit: <class 'bool'>
-  type: <class 'str'>
-  episode: <class 'bool'>
-  track: <class 'bool'>
-  album: <class 'dict'>
-    available_markets: <class 'list'>
-    type: <class 'str'>
-    album_type: <class 'str'>
-    href: <class 'str'>
-    id: <class 'str'>
-    images: <class 'list'>
-      height: <class 'int'>
-      url: <class 'str'>
-      width: <class 'int'>
-      height: <class 'int'>
-      url: <class 'str'>
-      width: <class 'int'>
-      height: <class 'int'>
-      url: <class 'str'>
-      width: <class 'int'>
-    name: <class 'str'>
-    release_date: <class 'str'>
-    release_date_precision: <class 'str'>
-    uri: <class 'str'>
-    artists: <class 'list'>
-      external_urls: <class 'dict'>
-        spotify: <class 'str'>
-      href: <class 'str'>
-      id: <class 'str'>
-      name: <class 'str'>
-      type: <class 'str'>
-      uri: <class 'str'>
-    external_urls: <class 'dict'>
-      spotify: <class 'str'>
-    total_tracks: <class 'int'>
-  artists: <class 'list'>
-    external_urls: <class 'dict'>
-      spotify: <class 'str'>
-    href: <class 'str'>
-    id: <class 'str'>
-    name: <class 'str'>
-    type: <class 'str'>
-    uri: <class 'str'>
-  disc_number: <class 'int'>
-  track_number: <class 'int'>
-  duration_ms: <class 'int'>
-  external_ids: <class 'dict'>
-    isrc: <class 'str'>
-  external_urls: <class 'dict'>
-    spotify: <class 'str'>
-  href: <class 'str'>
-  id: <class 'str'>
-  name: <class 'str'>
-  popularity: <class 'int'>
-  uri: <class 'str'>
-  is_local: <class 'bool'>
-video_thumbnail: <class 'dict'>
-  url: <class 'NoneType'>
-↳ repeated for each song
-```
-
-**Cover image structure:**
-
-```python
-<class 'dict'>
-  height: <class 'int'>
-  url: <class 'str'>
-  width: <class 'int'>
-<class 'dict'>
-  height: <class 'int'>
-  url: <class 'str'>
-  width: <class 'int'>
-<class 'dict'>
-  height: <class 'int'>
-  url: <class 'str'>
-  width: <class 'int'>
-  ```
-
-1. **SQLite Integration**:
-   - Set up SQLite database.
-   - Define data models and schemas corresponding to the Spotify data.
-
-2. **Data Storage Logic**:
-   - Implement logic to store and update Spotify data in SQLite.
-   - Ensure proper data processing and error handling.
-
-3. **Local Testing**:
-   - Test the complete flow from authentication to data retrieval and storage.
-
-#### Phase 3: Frontend Development
-
-9. **React Setup**:
-   - Develop basic frontend using React.
-   - Implement UI for user login and initiating data sync.
-
-10. **Frontend-Backend Integration**:
-    - Connect React app with Flask backend.
-    - Test end-to-end flow with the frontend.
-
-#### Phase 4: Cloud Backup and Finalization
-
-11. **Google Drive Integration**:
-    - Implement functionality to back up SQLite database to Google Drive.
-    - Test backup and restore processes.
-
-12. **Containerization with Docker**:
-    - Create a Dockerfile for your application.
-    - Test running your application in a Docker container.
-
-13. **Final Testing and Refinement**:
-    - Conduct thorough testing of the entire application.
-    - Refine features and fix any bugs.
-
-14. **Documentation**:
-    - Document the setup process, usage instructions, and any important details about your application.
-
-#### Phase 5: Deployment (Optional)
-
-- If I decide to deploy this application publicly, consider setting up a cloud server (like AWS EC2) and deploying the Docker container there.
-
----
-
-## ⚡ Quick Start
-
-### Prerequisites
-1. Create a [Spotify Developer account](https://developer.spotify.com/).
-2. Set a Redirect URI in your Spotify app settings. A common local value is `http://localhost:5000/authorize`.
-3. Copy your **Client ID** and **Client Secret** and place them in a `.env` file in the project root (the file is already listed in `.gitignore`).
-
-Example `.env` file:
-
-```bash
-SPOTIFY_CLIENT_ID=your_client_id_here
-SPOTIFY_CLIENT_SECRET=your_client_secret_here
-APP_SECRET_KEY=choose_a_random_secret
-```
-
-### Installation
-Use [Poetry](https://python-poetry.org/) to install dependencies and manage the virtual environment:
-
-```bash
+```powershell
+poetry env use 3.12
 poetry install
+npm --prefix frontend ci
+npm --prefix frontend run build
+Copy-Item .env.example .env  # only if you do not already have .env
 ```
 
-After installation, activate the shell with:
+Set SPOTIFY_CLIENT_ID in `.env`, or paste it into Settings after starting the app. SPOTIFY_CLIENT_SECRET is optional; without it, MusiVault signs in with PKCE. Register this exact Redirect URI in the Spotify Developer Dashboard:
 
-```bash
-poetry shell
+```text
+http://127.0.0.1:8888/callback
 ```
 
-## ✨Usage
+Then start the app:
 
-Run the app using `poetry` with the following command:
-
-```bash
-poetry run python app/app.py
+```powershell
+poetry run musivault serve
+# Or use the Windows launcher:
+.\Start-MusiVault.ps1
 ```
 
-Optional: Enable audio analysis collection (heavier and slower):
+The launcher uses `.venv312` when available, otherwise Poetry. It opens your browser and serves the dashboard through Waitress on 127.0.0.1 only. Keep the process running while using the app; Ctrl+C stops it. Launching again while it runs just opens the dashboard. `musivault serve --no-browser` starts without opening a tab. The older `run_app.py` and `start_server.py` launchers still work and run this same command.
 
-```bash
-# Set this before running the app
-set ENABLE_AUDIO_ANALYSIS=true
-# Optional tuning
-set AUDIO_ANALYSIS_LIMIT=150
-set AUDIO_ANALYSIS_SLEEP=0.25
+For one-click access, add Desktop and Start menu shortcuts. Each opens the dashboard and runs the server in a minimized window; close that window to stop it:
+
+```powershell
+.\scripts\create_shortcut.ps1
 ```
 
-Export collected data to CSV for analysis:
+On this checkout, a project-local Python 3.12 environment may already be available:
 
-```bash
-poetry run python -m app.export_data --out .\exports
+```powershell
+.\.venv312\Scripts\python.exe -m spotify_musivault.cli serve
 ```
 
-### Development
+Choose **Connect Spotify**, then **Sync now**. Connecting alone never collects data or creates playlists. A successful sync publishes the collected library and a verified backup. Library and Statistics remain available after disconnecting Spotify.
 
-- Run tests: `poetry run pytest`
-- Lint: `poetry run ruff check .`
-- Format: `poetry run black .`
+## What is included
 
-Utility scripts have moved to `scripts/` (for example: `scripts/generate_secret.py`).
+- Overview: library totals, recently liked songs, your current top artists, job progress, and local/cloud backup health.
+- Library: liked songs, playlists with ordered duplicate-preserving entries, and followed artists. Search matches titles, artists, albums, and genres (press `/` to focus it); sort by date added, title, artist, length, or playlist size.
+- Statistics: Spotify top tracks/artists across three time ranges; liked-song insights (songs liked per year, release decades, most-liked artists, followed genres); and named additions, removals, metadata changes, and ordered playlist differences between snapshots.
+- Trends: interactive charts of your liked-song history in local time. Includes monthly and cumulative timelines, a daily calendar, a weekday-by-hour heatmap, genre drift, artist journeys, discovery and freshness trends. Click any month, day, genre cell, or artist to list the songs behind it.
+- Backups: create, verify, download, import, compare, and upload snapshots. Export SQLite to a separate file without replacing the running database.
+- Recovery: select owned playlists (optionally collaborative), preview names/visibility/skipped items, then confirm creation of new playlists. Request recovery permissions in Settings first.
+- Settings: Spotify readiness, storage paths, optional cloud setup, and scheduling instructions.
 
-## License
+MusiVault stores metadata, not audio. Followed playlist contents may be unavailable through Spotify. Local and unavailable playlist entries remain documented but can be skipped during recovery. Top-item rankings are not a complete listening history. Snapshot comparisons only cover periods you have captured.
 
-This project is licensed under the [MIT License](LICENSE).
+## Optional cloud backup
+
+Your library database (`spotify_data.db`) is personal data and is never committed to git. Protect it with snapshots stored off this machine. Keep the live database on a local disk: sync clients can corrupt an open SQLite file.
+
+**Simplest: a synced folder.** If the Google Drive, OneDrive, or Dropbox desktop app is installed, MusiVault can copy each verified snapshot into a folder it syncs. Snapshots stay in `backups` locally as well. In `.env`, set an absolute path:
+
+```text
+MUSIVAULT_CLOUD_FOLDER=G:\My Drive\MusiVault Backups
+# Optional; defaults to MUSIVAULT_RETENTION
+MUSIVAULT_CLOUD_RETENTION=30
+```
+
+Each copy is written under a temporary name, checked against the original's SHA-256, then renamed into place, so the sync app never uploads a partial file. After each copy, MusiVault deletes older `musivault-*.zip` files in that folder beyond the retention count. Other files there are never touched. Deleted copies go to the provider's trash. If the drive is offline (for example, the sync app isn't running), the local backup still succeeds; retry the copy with Upload in Backups.
+
+**Verified uploads with rclone.** rclone works with Google Drive, OneDrive, Dropbox, Backblaze B2, Cloudflare R2, and S3. Install rclone, run `rclone config`, and create a remote. In `.env`, set:
+
+```text
+MUSIVAULT_CLOUD_REMOTE=gdrive:Spotify-MusiVault
+```
+
+Restart MusiVault. Local backups remain usable if cloud uploads fail. Retry uploads from Backups. Cloud verification downloads the uploaded object to temporary storage and compares its SHA-256 checksum, so each upload uses additional download bandwidth and temporary disk space. rclone remote snapshots are retained until you remove them yourself; only synced folders are pruned automatically.
+
+## Daily Windows backups
+
+After a successful interactive sync, install a daily 3:00 AM task:
+
+```powershell
+.\scripts\install_windows_task.ps1 -PythonExe (poetry env info --executable)
+# For this checkout's alternate local environment:
+.\scripts\install_windows_task.ps1 -PythonExe (Resolve-Path .\.venv312\Scripts\python.exe)
+```
+
+The task runs as the registering user and catches up after missed starts. That user needs access to `.env`, the local authorization store, and the cloud folder or rclone configuration. The task runs the same service as the dashboard, shares its account authorization, and cannot overlap a manual operation. Settings shows the latest CLI/scheduled run; detailed results appear in Backups. The default task does not guarantee execution while the user is logged out. On laptops it runs on battery and is not stopped when unplugged; if the PC is asleep at 3:00 AM, it runs once it wakes. A full sync of a large library can take 30 minutes or more. If sleep or a shutdown interrupts it, the published library and backups stay intact, and the next run starts over.
+
+## CLI and recovery
+
+```powershell
+poetry run musivault auth
+poetry run musivault sync
+poetry run musivault backup
+poetry run musivault verify backups/musivault-EXAMPLE.zip
+poetry run musivault restore-playlists backups/musivault-EXAMPLE.zip
+poetry run musivault restore-playlists backups/musivault-EXAMPLE.zip --apply
+poetry run musivault restore-database backups/musivault-EXAMPLE.zip recovered.db
+```
+
+`auth` opens the shared local web authorization flow; stop the server when finished if only scheduled CLI use is needed. Playlist recovery defaults to a dry run; `--apply` explicitly creates new playlists. After an interrupted or failed recovery, inspect Operation history and any newly created Spotify playlists before submitting another plan: uncertain writes are never automatically retried. Database recovery refuses to overwrite a destination unless `--overwrite` is supplied; stop the app before any manual replacement of its live database.
+
+## Storage and reliability
+
+Paths in `.env` are resolved relative to the project directory (or `%LOCALAPPDATA%\MusiVault` for the installed app; set the MUSIVAULT_HOME environment variable to choose another folder), consistently across browser, CLI, and scheduled tasks. Defaults:
+
+| Setting | Default |
+| --- | --- |
+| MUSIVAULT_DATABASE_PATH | spotify_data.db |
+| MUSIVAULT_BACKUP_DIR | backups |
+| MUSIVAULT_STATE_DIR | .musivault |
+| SPOTIFY_CACHE_PATH | .musivault/spotify-token.json |
+| MUSIVAULT_RETENTION | 30 |
+| MUSIVAULT_CLOUD_FOLDER | (none) |
+| MUSIVAULT_CLOUD_RETENTION | same as MUSIVAULT_RETENTION |
+
+The vault binds to a single Spotify account. Use separate database, state, token, and backup paths for another vault. Protect the local account and filesystem: the token file contains refresh credentials. Tokens and session secrets are excluded from snapshot archives.
+
+Sync clones the published database into staging, captures required inventories, and promotes only a complete result through SQLite's transactional backup API. Required collection failures leave the old library and snapshots intact. Optional metadata/statistics errors appear as warnings; some prior statistics may remain visible. A file lock serializes writers across processes, while job and recovery records live in a separate operational database.
+
+Each ZIP contains SQLite, portable reconstruction JSON, and a versioned checksum manifest. Temporary archives are verified before publication and retention cleanup. Imports permit only the expected three members and enforce a 512 MiB upload / 2 GiB expanded-size limit. Database migrations create a `.pre-migration-*.bak` file before upgrading existing data. Existing version-1 snapshot archives remain supported.
+
+## Development and validation
+
+```powershell
+poetry run pytest
+poetry run ruff check app spotify_musivault tests
+poetry run black --check app spotify_musivault tests
+npm --prefix frontend run build
+npm --prefix frontend exec playwright install chromium  # or set $env:PW_CHANNEL = 'msedge' to use Edge
+$env:MUSIVAULT_TEST_PYTHON = '"' + (poetry env info --executable) + '"'
+npm --prefix frontend test
+```
+
+Browser tests start a real Flask/Waitress API backed by a temporary vault and a deterministic Spotify double. They cover connection, sync, browsing, search, statistics, snapshot comparison, explicit recovery confirmation, disconnect/offline browsing, mobile layout, and server errors. They never access your Spotify account. CI runs the backend checks, production build, and browser tests on Windows.
+
+For frontend development, run the backend and `npm --prefix frontend run dev`. The development proxy targets port 8888. Production builds are served directly by Flask.
+
+### Building the installer
+
+The `Package for Windows` workflow builds the installer, then installs, exercises, and uninstalls it on a clean Windows machine. Every pull request gets a downloadable `MusiVault-Setup` artifact. Pushing a tag such as `v0.2.0` publishes the installer as a GitHub release; the tag must match the version in `pyproject.toml`.
+
+### Live acceptance checklist
+
+1. Register the callback above and connect your own Spotify account.
+2. Sync and confirm a verified local snapshot, then verify/download it.
+3. Configure rclone and confirm an upload completes with cloud status Verified.
+4. In Recovery, deliberately select a small owned playlist, review its preview, and confirm creation. Compare the new playlist's supported items and order with the source.
+
+These live steps require your Spotify sign-in and cloud configuration; automated tests do not establish live-account acceptance.
+
+## Troubleshooting
+
+- Redirect rejected: the URI in Spotify Developer settings must exactly match `.env`; use 127.0.0.1, not localhost.
+- Authorization expired/revoked: reconnect Spotify from Settings. Scheduled commands never prompt interactively.
+- Wrong account: reconnect the account already bound to the vault.
+- Port in use: stop the previous MusiVault process; keep only one server running for this vault.
+- Cloud failed: verify rclone configuration and permissions; the local snapshot is still intact.
+- Dashboard unavailable: run the frontend production build before starting the app.
+
+MIT License. See LICENSE.
